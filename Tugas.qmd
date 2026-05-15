@@ -1,0 +1,218 @@
+---
+title: "Analisis Data"
+author: "Kelompok"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-title: "Daftar Isi"
+    theme: cosmo
+    code-fold: true
+    code-tools: true
+    self-contained: true
+execute:
+  warning: false
+  message: false
+  echo: true
+---
+
+# Analisis Hubungan Indeks Pembangunan Manusia (IPM) dan Kemiskinan
+
+
+```{r}
+#| label: setup
+#| include: false
+
+if (!require("readr")) install.packages("readr")
+if (!require("dplyr")) install.packages("dplyr")
+if (!require("ggplot2")) install.packages("ggplot2")
+
+library(readr)
+library(dplyr)
+library(ggplot2)
+```
+
+
+```{r}
+
+data_indo <- read_csv("dataset_cluster_kabupaten_kota_indonesia.csv")
+```
+
+## Rinfkasan sata
+
+```{r}
+#| label: ringkasan-data
+
+ringkasan <- data_indo %>%
+  group_by(jenis) %>%
+  summarise(
+    rata_IPM        = mean(ipm, na.rm = TRUE),
+    rata_Kemiskinan = mean(kemiskinan, na.rm = TRUE),
+    rata_PDRB       = mean(pdrb_perkapita, na.rm = TRUE),
+    jumlah_daerah   = n()
+  )
+
+ringkasan
+```
+
+## Uji Statistik
+
+### eda IPM Kabupaten vs Kota
+
+```{r}
+#| label: uji-t
+
+uji_t <- t.test(ipm ~ jenis, data = data_indo)
+
+uji_t
+```
+
+### Beda IPM Antar Provinsi
+
+```{r}
+#| label: uji-anova
+
+uji_anova <- aov(ipm ~ provinsi, data = data_indo)
+
+summary(uji_anova)
+```
+
+### Hubungan IPM vs Kemiskinan
+
+```{r}
+#| label: uji-korelasi
+
+uji_korelasi <- cor.test(data_indo$ipm, data_indo$kemiskinan)
+
+uji_korelasi
+```
+
+## Visualisasi Data
+
+### Hubngan IPM dan Kemiskinan
+
+```{r}
+#| label: fig-scatter
+#| fig-cap: "Hubungan IPM dan Tingkat Kemiskinan per Jenis Wilayah"
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(data_indo, aes(x = ipm, y = kemiskinan, color = jenis)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm") +
+  labs(
+    title = "Hubungan IPM dan Tingkat Kemiskinan",
+    x     = "Indeks Pembangunan Manusia (IPM)",
+    y     = "Persentase Kemiskinan (%)"
+  ) +
+  theme_minimal()
+```
+
+### Perbandingan Sebaran IPM
+
+```{r}
+#| label: fig-boxplot
+#| fig-cap: "Perbandingan Sebaran Skor IPM: Kabupaten vs Kota"
+#| fig-width: 7
+#| fig-height: 5
+
+ggplot(data_indo, aes(x = jenis, y = ipm, fill = jenis)) +
+  geom_boxplot() +
+  labs(
+    title = "Perbandingan Sebaran Skor IPM",
+    x     = "Jenis Wilayah",
+    y     = "Skor IPM"
+  ) +
+  theme_light()
+```
+
+# Analisis Hubungn Pengangguran dan Kemiskinan
+
+## Ringkasan Data
+
+```{r}
+#| label: ringkasan-pengangguran
+
+ringkasan_peng <- data_indo %>%
+  group_by(jenis) %>%
+  summarise(
+    rata_Pengangguran = mean(pengangguran, na.rm = TRUE),
+    rata_Kemiskinan   = mean(kemiskinan, na.rm = TRUE),
+    jumlah_daerah     = n()
+  )
+
+ringkasan_peng
+```
+
+## Uji Statistik
+
+### Beda Pengangguran Kabupaten vs Kota
+
+```{r}
+#| label: uji-t-pengangguran
+
+uji_t_peng <- t.test(pengangguran ~ jenis, data = data_indo)
+
+uji_t_peng
+```
+
+### Beda Pengangguran ntar Provinsi
+
+```{r}
+#| label: uji-anova-pengangguran
+
+uji_anova_peng <- aov(pengangguran ~ provinsi, data = data_indo)
+
+summary(uji_anova_peng)
+```
+
+### Hubungan Pengangguran vs Kemiskinan
+
+```{r}
+#| label: uji-korelasi-pengangguran
+
+uji_korelasi_peng <- cor.test(data_indo$pengangguran, data_indo$kemiskinan)
+
+uji_korelasi_peng
+```
+
+## Visualisasi Data
+
+### Hubungan Pengangguran dan Kemiskinan
+
+```{r}
+#| label: fig-scatter-pengangguran
+#| fig-cap: "Hubungan Pengangguran dan Tingkat Kemiskinan per Jenis Wilayah"
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(data_indo, aes(x = pengangguran, y = kemiskinan, color = jenis)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm") +
+  labs(
+    title = "Hubungan Pengangguran dan Tingkat Kemiskinan",
+    x     = "Tingkat Pengangguran (%)",
+    y     = "Persentase Kemiskinan (%)"
+  ) +
+  theme_minimal()
+```
+
+### Perbandingan Sebaran Pengangguran
+
+```{r}
+#| label: fig-boxplot-pengangguran
+#| fig-cap: "Perbandingan Sebaran Pengangguran: Kabupaten vs Kota"
+#| fig-width: 7
+#| fig-height: 5
+
+ggplot(data_indo, aes(x = jenis, y = pengangguran, fill = jenis)) +
+  geom_boxplot() +
+  labs(
+    title = "Perbandingan Sebaran Tingkat Pengangguran",
+    x     = "Jenis Wilayah",
+    y     = "Tingkat Pengangguran (%)"
+  ) +
+  theme_light()
+```
+
